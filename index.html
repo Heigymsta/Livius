@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livius – Rollen im Sturm</title>
+<style>
+:root{
+  --parch:#f3e6c4; --parch2:#e6d19b; --red:#8c2f1c; --terra:#b4532a; --gold:#b8892b; --gold2:#e0b84e;
+  --ink:#2a1d12; --marble:#f8f4ea; --olive:#55662a; --night:#1b1620; --wall:#6e2216;
+  --head:"Cinzel","Trajan Pro","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --body:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}html{background:#5c1a10}
+body{
+  font-family:var(--body); color:var(--ink); min-height:100vh; line-height:1.5;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,200,120,.18), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 2px, transparent 2px 7px),
+    linear-gradient(#7a2619,#5c1a10);
+  background-attachment:fixed;
+}
+#app{max-width:920px;margin:0 auto;padding:14px 12px 40px}
+.meander{height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='20' viewBox='0 0 24 20'%3E%3Cpath d='M1 19V1H23V15H9V7H16V11' fill='none' stroke='%23e0b84e' stroke-width='2.2'/%3E%3C/svg%3E") repeat-x center;opacity:.9}
+.frame{position:relative;background:var(--parch);border:4px solid #1f1209;outline:3px solid var(--gold);outline-offset:-10px;box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 0 60px rgba(140,80,20,.25);border-radius:4px}
+.frame::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:2px;background:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.35),transparent 50%),radial-gradient(ellipse at 90% 100%,rgba(120,70,20,.18),transparent 60%)}
+.inner{position:relative;padding:22px 26px 26px}
+h1,h2,h3,.cap{font-family:var(--head);letter-spacing:.06em;margin:0}
+.cap{font-size:.78rem;text-transform:uppercase;color:var(--red);letter-spacing:.2em}
+button{font-family:var(--head);cursor:pointer}
+.btn{display:inline-block;background:linear-gradient(#a53a22,#7c2616);color:#f9e9b8;border:2px solid #1f1209;box-shadow:0 0 0 2px var(--gold) , 0 4px 0 #3b0f07, 0 6px 12px rgba(0,0,0,.4);padding:11px 26px;font-size:1rem;letter-spacing:.14em;text-transform:uppercase;border-radius:3px;transition:transform .08s, filter .15s}
+.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 0 0 2px var(--gold),0 1px 0 #3b0f07}
+.btn.ghost{background:transparent;color:var(--red);box-shadow:0 0 0 2px var(--gold)}
+.hidden{display:none!important}
+
+/* HUD */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#1f1209;color:#f3e3b0;padding:8px 14px;border:3px solid var(--gold);border-radius:4px;margin-bottom:12px;font-family:var(--head)}
+.hud .lamps{display:flex;gap:4px;align-items:center}
+.hud .pips{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:330px}
+.pip{width:11px;height:15px;border-radius:3px;border:1.5px solid #8a6a2a;background:transparent}
+.pip.ok{background:var(--gold2);border-color:var(--gold2)}
+.pip.bad{background:#a53a22;border-color:#a53a22}
+.pip.cur{box-shadow:0 0 0 2px #fff6;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+.hud .score{font-size:1rem;letter-spacing:.08em;white-space:nowrap}
+.hud .tools button{background:none;border:1.5px solid var(--gold);color:#f3e3b0;padding:3px 9px;border-radius:3px;font-size:.78rem;letter-spacing:.1em}
+.hud .tools button:hover{background:#3b2a14}
+.lamp.lit .flame{animation:flick .5s infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flick{from{transform:scale(1,1)}to{transform:scale(.88,1.12) rotate(-3deg)}}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* scene */
+.scene{display:block;width:100%;height:auto;border:3px solid #1f1209;border-radius:3px;background:#222}
+.scene.small{height:150px}
+.fly{animation:fly 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fly{0%,100%{transform:translate(0,0) rotate(-12deg)}50%{transform:translate(12px,-14px) rotate(14deg)}}
+.wave{animation:wave 5s linear infinite}
+@keyframes wave{from{transform:translateX(0)}to{transform:translateX(-80px)}}
+.fl{animation:fl 3s ease-in-out infinite}
+@keyframes fl{0%,100%{opacity:.2;transform:translate(0,0)}50%{opacity:1;transform:translate(10px,-8px)}}
+.twinkle{animation:blink 2.5s infinite}
+
+/* story */
+.story h2{font-size:1.7rem;color:var(--red);margin:4px 0 2px}
+.story .sub{font-style:italic;margin-bottom:14px;color:#5b4126}
+.story p{font-size:1.1rem;margin:.7em 0}
+.story .quote{display:block;margin-top:.7em;border-left:4px solid var(--gold);padding:6px 14px;font-style:italic;background:rgba(184,137,43,.12)}
+.actions{margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+
+/* title */
+.title h1{font-size:clamp(2rem,6vw,3.4rem);color:var(--red);text-align:center;line-height:1.1;text-shadow:1px 1px 0 #fff8}
+.title .tag{text-align:center;font-style:italic;margin:6px 0 16px;font-size:1.15rem}
+.title .opts{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:center;margin:14px 0}
+.title input[type=text]{font-family:var(--body);font-size:1.05rem;padding:7px 10px;border:2px solid #1f1209;background:#fffaf0;border-radius:3px;width:200px}
+.title label{font-size:1rem}
+.note{font-size:.84rem;color:#5b4126;text-align:center;margin-top:16px}
+
+/* quiz */
+.qhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:12px 0 4px;flex-wrap:wrap}
+.qnum{font-family:var(--head);color:var(--red);letter-spacing:.14em}
+.timer{height:14px;background:#2a1d12;border:2px solid #1f1209;border-radius:8px;overflow:hidden;margin:6px 0 4px;position:relative}
+.timer i{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .1s linear}
+.timer.low i{background:linear-gradient(90deg,#a53a22,#d9622b)}
+.tleft{font-family:var(--head);font-size:.85rem;text-align:right;color:#5b4126}
+.tablet{background:linear-gradient(#f9efd2,#efdcaa);border:3px solid #1f1209;border-radius:6px;padding:16px 20px;margin:10px 0 14px;box-shadow:inset 0 0 0 3px #e2c675, 0 3px 0 #3b2a14}
+.tablet h3{font-size:1.3rem;line-height:1.35;letter-spacing:.02em;text-transform:none;font-family:var(--body);font-weight:700}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.answers{grid-template-columns:1fr}.inner{padding:16px 14px 20px}.scene.small{height:110px}}
+.ans{display:flex;gap:10px;align-items:center;text-align:left;font-family:var(--body);font-size:1.05rem;padding:12px 14px;background:linear-gradient(#fbf6ea,#e8dfc9);border:2px solid #1f1209;border-radius:4px;box-shadow:0 3px 0 #1f1209;color:var(--ink);transition:transform .08s, background .2s;min-height:58px}
+.ans:hover:not(:disabled){transform:translateY(-2px);background:linear-gradient(#fffaf0,#f0e4c4)}
+.ans .l{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#f9e9b8;font-family:var(--head);display:grid;place-items:center;font-size:.95rem;border:2px solid var(--gold)}
+.ans:disabled{cursor:default}
+.ans.ok{background:linear-gradient(#cfe0a0,#a9c46a);border-color:#2f3d12;box-shadow:0 3px 0 #2f3d12}
+.ans.ok .l{background:var(--olive)}
+.ans.bad{background:linear-gradient(#f0b49b,#d97a57);border-color:#5a1608;box-shadow:0 3px 0 #5a1608;animation:shake .45s}
+.ans.dim{opacity:.55}
+.fb{margin-top:16px;padding:14px 18px;border:3px solid #1f1209;border-radius:6px;background:#fffaf0;box-shadow:inset 0 0 0 3px #e2c675;animation:pop .25s}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+.fb .h{font-family:var(--head);font-size:1.1rem;letter-spacing:.08em;margin-bottom:6px}
+.fb.good .h{color:var(--olive)} .fb.wrong .h{color:var(--red)}
+.fb .lore{display:flex;gap:10px}
+.fb .lore svg{flex:none;margin-top:2px}
+.pts{float:right;font-family:var(--head);color:var(--gold);background:#1f1209;padding:2px 10px;border-radius:10px;font-size:.95rem}
+
+/* act end / end */
+.scrollcard{background:#fffaf0;border:3px solid #1f1209;border-radius:4px;padding:12px 16px;margin:14px 0;box-shadow:inset 0 0 0 3px #e2c675}
+.scrollcard h3{font-size:1rem;color:var(--red);margin-bottom:4px}
+.rank{text-align:center}
+.rank h2{font-size:2rem;color:var(--red)}
+.stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.stat{background:#1f1209;color:#f3e3b0;padding:8px 18px;border-radius:4px;border:2px solid var(--gold);font-family:var(--head);text-align:center}
+.stat b{display:block;font-size:1.6rem;color:var(--gold2)}
+.timeline{list-style:none;margin:10px 0;padding:0 0 0 18px;border-left:4px solid var(--gold)}
+.timeline li{margin:0 0 10px;position:relative;padding-left:10px}
+.timeline li::before{content:"";position:absolute;left:-26px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid var(--gold)}
+.timeline b{font-family:var(--head);color:var(--red);letter-spacing:.05em}
+details{background:#fffaf0;border:2px solid #1f1209;border-radius:4px;margin:6px 0;padding:6px 12px}
+details summary{cursor:pointer;font-weight:700}
+details.r-ok summary::before{content:"✔ ";color:var(--olive)}
+details.r-bad summary::before{content:"✘ ";color:var(--red)}
+details p{margin:6px 0 4px}
+.leaf{position:fixed;top:-30px;width:18px;height:30px;background:var(--olive);border-radius:0 100% 0 100%;opacity:.85;animation:fall linear infinite;z-index:50;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+dialog{border:4px solid #1f1209;outline:3px solid var(--gold);background:var(--parch);color:var(--ink);max-width:640px;width:92%;max-height:80vh;border-radius:4px;padding:0}
+dialog::backdrop{background:rgba(20,5,0,.7)}
+dialog .dh{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#1f1209;color:#f3e3b0;font-family:var(--head)}
+dialog .db{padding:6px 18px 18px;overflow:auto;max-height:62vh}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="meander"></div>
+  <div class="hud hidden" id="hud">
+    <div class="lamps" id="lamps" title="Öl in der Lampe"></div>
+    <div class="pips" id="pips" title="Rollen"></div>
+    <div class="score" id="score">HS 0</div>
+    <div class="tools"><button id="btnArch">Archiv</button></div>
+  </div>
+  <div class="frame"><div class="inner" id="stage"></div></div>
+  <div class="meander" style="margin-top:12px"></div>
+</div>
+<dialog id="arch"><div class="dh"><span>ARCHIVVM · Gesammelte Rollen</span><button class="btn ghost" style="padding:3px 12px;color:#f3e3b0" id="archClose">✕</button></div><div class="db" id="archBody"></div></dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10142c"/><stop offset="1" stop-color="#3b2f58"/></linearGradient>
+    <linearGradient id="gDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1b45"/><stop offset=".7" stop-color="#6b4673"/><stop offset="1" stop-color="#d97b54"/></linearGradient>
+    <linearGradient id="gDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27305e"/><stop offset=".5" stop-color="#c9785b"/><stop offset="1" stop-color="#f6c777"/></linearGradient>
+    <linearGradient id="gMorn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4b36a"/><stop offset="1" stop-color="#fbe3a6"/></linearGradient>
+    <linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c6f8a"/><stop offset="1" stop-color="#22394f"/></linearGradient>
+    <linearGradient id="gMarble" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfc6b0"/><stop offset=".4" stop-color="#fbf7ec"/><stop offset="1" stop-color="#bfb59c"/></linearGradient>
+    <pattern id="checker" width="40" height="20" patternUnits="userSpaceOnUse"><rect width="40" height="20" fill="#d8c398"/><rect width="20" height="10" fill="#8c2f1c"/><rect x="20" y="10" width="20" height="10" fill="#8c2f1c"/></pattern>
+    <pattern id="mosaic" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#2a1a10"/><rect x="1" y="1" width="6" height="6" fill="#c9a227"/><rect x="9" y="9" width="6" height="6" fill="#8c2f1c"/></pattern>
+  </defs>
+</svg>
+
+<script>
+/* ===== DATEN (aus der Excel-Tabelle) ===== */
+const Q = [{"q": "Welches Ereignis beendet Ab urbe condita?", "a": ["Ermordung Caesars", "Schlacht bei Actium", "Tod des Drusus 9 v. Chr.", "Tod des Augustus"], "t": 20, "c": 2}, {"q": "Wie viele der ursprünglich 142 Bücher sind weitgehend erhalten?", "a": ["35", "45", "52", "25"], "t": 20, "c": 0}, {"q": "Was bedeutet das annalistische Prinzip?", "a": ["Darstellung nach einzelnen Jahren", "Gliederung nach Kriegen", "Gliederung nach Persönlichkeiten", "Gliederung nach Tugenden"], "t": 20, "c": 0}, {"q": "Welche Erfahrung prägte Livius besonders?", "a": ["Teilnahme an Punischen Kriegen", "Expansion unter Trajan", "Bürgerkriege seiner Jugend", "Eigene Tätigkeit als Senator"], "t": 20, "c": 2}, {"q": "Warum idealisiert Livius die römische Frühzeit?", "a": ["Wiedereinführung der Monarchie", "Kritik am gegenwärtigen Sittenverfall", "Ablehnung der Expansion", "Erhöhung historischer Genauigkeit"], "t": 20, "c": 1}, {"q": "Was unterscheidet Livius von modernen Historikern?", "a": ["Ausschließlich Mythen", "Kaum kritische und vergleichende Quellenarbeit", "Keine chronologische Darstellung", "Keine Verwendung von Quellen"], "t": 30, "c": 1}, {"q": "Was ist das Ziel exemplarischer Geschichtsschreibung?", "a": ["Durch Vorbilder zur Nachahmung anregen", "Ausschließlich Unterhaltung", "Objektive Rekonstruktion", "Überlegenheit einzelner Herrscher zeigen"], "t": 20, "c": 0}, {"q": "Warum ist Livius’ Verhältnis zu Augustus nicht widerspruchsfrei?", "a": ["Augustus lehnt die mores maiorum ab", "Livius lehnt römische Tugenden ab", "Livius fordert die Monarchie", "Vergangenheitsideal kann das Prinzipat indirekt kritisieren"], "t": 30, "c": 3}, {"q": "Welche Zuordnung ist laut Kanon falsch?", "a": ["Cincinnatus – modestia", "Lucretia – pudicitia", "Horatius Cocles – prudentia", "Cloelia – fortitudo"], "t": 30, "c": 2}, {"q": "Warum verkörpert Cincinnatus modestia?", "a": ["Er legt freiwillig die Diktatur nieder", "Er verteidigt Rom nicht", "Er überlässt dem Gegner den Sieg", "Er verweigert Verantwortung"], "t": 20, "c": 0}, {"q": "Wer zeigt pietas besonders gegenüber seiner Mutter?", "a": ["Marcius Coriolanus", "Menenius Agrippa", "Furius Camillus", "Mucius Scaevola"], "t": 20, "c": 0}, {"q": "Welche Tugend wird Horatius Cocles in der Übersicht zugeordnet?", "a": ["Modestia", "Prudentia", "Iustitia", "Audacia"], "t": 20, "c": 3}, {"q": "Welche beiden Persönlichkeiten zeigen gegenüber Porsenna besonderen Mut?", "a": ["Brutus und Cloelia", "Mucius Scaevola und Cloelia", "Cincinnatus und Coriolanus", "Romulus und Furius Camillus"], "t": 20, "c": 1}, {"q": "Welche Tugend zeigt Camillus neben militärischer Tapferkeit?", "a": ["Pudicitia", "Modestia", "Pietas gegenüber den Göttern", "Libertas"], "t": 20, "c": 2}, {"q": "Was vermittelt die Parabel des Menenius Agrippa?", "a": ["Konflikte sind nur militärisch lösbar", "Gesellschaftliche Gruppen sind unabhängig", "Plebejer sind Patriziern überlegen", "Der Staat braucht das Zusammenwirken seiner Teile"], "t": 30, "c": 3}, {"q": "Was verbindet Augustus und Livius?", "a": ["Objektive Geschichtsschreibung", "Wiederherstellung der Königsherrschaft", "Ablehnung der Expansion", "Rückkehr zu den mores maiorum"], "t": 20, "c": 3}, {"q": "Was fasst Livius’ Geschichtsverständnis am besten zusammen?", "a": ["Geschichte dient primär der Unterhaltung", "Geschichte als moralischer Maßstab der Gegenwart", "Geschichte muss wertungsfrei sein", "Geschichte dient nur der Herrscherverehrung"], "t": 30, "c": 1}, {"q": "Wer ordnet persönliche Macht besonders deutlich dem Gemeinwohl unter?", "a": ["Mucius Scaevola", "Cincinnatus", "Horatius Cocles", "Lucretia"], "t": 30, "c": 1}, {"q": "Welche Reihenfolge entspricht Ab urbe condita?", "a": ["Königszeit – Cannae – Zama – Alpen", "Alpen – Königszeit – Zama – Cannae", "Cannae – Königszeit – Alpen – Zama", "Königszeit – Alpen – Cannae – Zama"], "t": 30, "c": 3}, {"q": "Welche Aussage über Livius trifft NICHT zu?", "a": ["Mahnung durch Gegenüberstellung der Zeiten", "Moralisierende Geschichtsschreibung", "Dramatische und rhetorische Mittel", "Er war selbst politisch tätig"], "t": 20, "c": 3}];
+
+/* Wissen zu jeder Frage (Lerntext) */
+const WISSEN = [
+"Ab urbe condita erzählt Roms Geschichte von der Gründung der Stadt bis zum Tod des Drusus (des Stiefsohns des Augustus) im Jahr 9 v. Chr. Dieses Ereignis bildet den Schluss des 142. Buches.",
+"Von den ursprünglich 142 Büchern sind nur 35 weitgehend erhalten: die Bücher 1–10 (Königszeit und frühe Republik) und 21–45 (vom Zweiten Punischen Krieg bis 167 v. Chr.). Von den übrigen Büchern kennt man nur kurze Inhaltsangaben, die Periochae.",
+"„Annalistisch“ bedeutet: Das Geschehen wird Jahr für Jahr erzählt, geordnet nach den jährlich wechselnden Konsuln – wie in den alten Jahrbüchern (annales) der Priester.",
+"Livius wurde nach traditioneller Datierung 59 v. Chr. geboren und wuchs in der Zeit der Bürgerkriege auf (Caesar gegen Pompeius, nach Caesars Ermordung die Kämpfe der Triumvirn, 31 v. Chr. Actium). Roms Zerrissenheit prägt seinen Blick auf die Geschichte.",
+"Die gute alte Zeit ist bei Livius ein Gegenbild zur Gegenwart. In der Praefatio klagt er, man sei bis in eine Zeit gelangt, in der man „weder unsere Fehler noch die Mittel dagegen ertragen kann“ (nec vitia nostra nec remedia pati possumus).",
+"Livius arbeitet vor allem literarisch: Er übernimmt und gestaltet Vorlagen (z. B. ältere Annalisten, später Polybios) und gleicht sie kaum kritisch miteinander ab. Moderne Historiker prüfen und vergleichen Quellen systematisch.",
+"Exemplarische Geschichtsschreibung will mit Beispielen (exempla) zeigen, was man nachahmen und was man meiden soll. Die Praefatio sagt genau das: Aus der Geschichte soll man für sich und den Staat Vorbildliches entnehmen.",
+"Augustus wollte die mores maiorum (Sitten der Vorfahren) erneuern – Livius preist dieselben Werte. Doch wenn die Vorzeit das Ideal ist, wirkt die Gegenwart schlechter: So lässt sich seine Geschichtsschreibung auch als stille Kritik am Prinzipat lesen. Augustus nannte ihn laut Tacitus scherzhaft „Pompeianer“.",
+"Horatius Cocles steht nicht für prudentia (Klugheit), sondern für Mut und Kühnheit: Er hält allein den Zugang zur Brücke gegen die Etrusker. Die falsche Zuordnung ist also „Horatius Cocles – prudentia“.",
+"Cincinnatus wird vom Pflug weg zum Diktator berufen, besiegt die Feinde und legt das Amt nach kurzer Zeit freiwillig wieder nieder. Er sieht Macht als Dienst am Staat, nicht als Besitz: modestia.",
+"Coriolanus führt ein feindliches Heer gegen Rom, lässt sich aber von seiner Mutter Veturia umstimmen und bricht den Angriff ab: pietas gegenüber der Mutter, auch wenn es ihn nach der Überlieferung das Leben kostet.",
+"Horatius Cocles hält (nach Livius) allein den Brückenkopf gegen das Heer des Porsenna, bis die Römer hinter ihm die Brücke abbrechen. Die Übersicht ordnet ihm audacia (Kühnheit) zu.",
+"Mucius Scaevola hält seine rechte Hand ins Feuer, um Porsenna seine Todesverachtung zu zeigen. Cloelia entkommt als Geisel durch den Tiber. Beide beeindrucken Porsenna so sehr, dass er Frieden schließt.",
+"Camillus verbindet militärische Tapferkeit mit pietas gegenüber den Göttern. Er gilt als „zweiter Gründer“ Roms, weil er die Stadt nach dem Galliersturm wieder aufbauen hilft.",
+"Menenius Agrippa vergleicht den Staat mit einem Körper: Magen und Glieder sind aufeinander angewiesen – so auch Patrizier und Plebejer. Die Parabel wirbt für concordia, also den Zusammenhalt der Stände.",
+"Augustus und Livius beschwören beide die mores maiorum: Augustus mit Gesetzen und Politik, Livius mit den Mitteln der Literatur. Das ist ihre geistige Verbindung.",
+"Für Livius ist Geschichte ein moralischer Maßstab: Wer die Taten der Vorfahren kennt, kann daran sein eigenes Handeln und das seiner Zeit messen.",
+"Cincinnatus ordnet seine persönliche Macht ganz dem Gemeinwohl (res publica) unter: Er übernimmt die Diktatur nur für die Not und gibt sie zurück. Scaevola und Horatius stehen eher für Tapferkeit, Lucretia für pudicitia.",
+"Livius erzählt chronologisch: Königszeit → Hannibal überquert die Alpen (218 v. Chr.) → Schlacht bei Cannae (216 v. Chr.) → Schlacht bei Zama (202 v. Chr.).",
+"Nach allem, was wir wissen, hatte Livius kein politisches Amt – er lebte als Gelehrter und Schriftsteller. Richtig sind dagegen: Er mahnt durch den Vergleich der Zeiten, er moralisiert und er nutzt dramatische und rhetorische Mittel (Reden, Szenen)."
+];
+
+/* ===== STORY ===== */
+const ACTS = [
+ { id:"I", lat:"SCRIPTORIUM", de:"Das Schreibzimmer", scene:1,
+   intro:[
+    "<b>Patavium, im Jahr 17 n. Chr.</b> Mitten in der Nacht brennt in einem Haus am Rand der Stadt noch Licht. Hier lebt Titus Livius, der berühmteste Geschichtsschreiber Roms – alt, müde und krank.",
+    "Du bist <b>{name}</b>, sein junger Schreiber. Gerade wolltest du die letzten Rollen von <i>Ab urbe condita</i> ordnen, da fährt ein Sturm in die Fensterläden. Die Schriftrollen wirbeln durch den Raum, die Titel verschwinden im Dunkel.",
+    "Livius richtet sich im Bett auf. <span class='quote'>„Nur wer mein Werk versteht, kann es ordnen“, flüstert er. „Beantworte meine Fragen, und jede Rolle kehrt zurück – solange das Öl in der Lampe reicht.“</span>"],
+   outro:{ say:"„Vier Rollen sind zurück. Das Öl reicht noch – weiter!“",
+     fact:{t:"Aus dem Leben des Livius I: Patavium",
+       x:"Titus Livius wurde nach traditioneller Datierung 59 v. Chr. in Patavium (heute Padua) geboren und starb dort 17 n. Chr. Etwa ab 27 v. Chr. arbeitete er an seinem Geschichtswerk. Später lobte der Redelehrer Quintilian seine „milchige Fülle“ (lactea ubertas) im Erzählen."}}},
+ { id:"II", lat:"ATRIVM", de:"Die Ahnenmasken", scene:2,
+   intro:["Du eilst mit der Lampe ins Atrium. An den Wänden hängen die Wachsmasken der Ahnen (<i>imagines</i>) und starren dich an. Rom war eine Stadt, die ihre Vorfahren ehrte – und genau darum geht es Livius.",
+          "Aus dem Nebenraum hallt seine Stimme: <span class='quote'>„Warum schreibt ein Mann Roms Geschichte, während ein Kaiser regiert? Finde die Antwort, {name}.“</span>"],
+   outro:{ say:"„Du beginnst zu begreifen, wie ich schreibe.“",
+     fact:{t:"Aus dem Leben des Livius II: Livius und Augustus",
+       x:"Livius lebte in der Zeit des Augustus, ohne ein Hofdichter zu sein. Augustus soll ihn laut Tacitus scherzhaft einen „Pompeianer“ genannt haben – die Freundschaft blieb. Daran sieht man: Livius hatte durchaus eine eigene Haltung."}}},
+ { id:"III", lat:"PERISTYLIVM", de:"Der Garten der Tugenden", scene:3,
+   intro:["Im Säulengarten stehen im Mondlicht die Statuen der großen Gestalten Roms. Livius nannte sie seine <i>exempla</i>: Vorbilder, an denen man Tugenden ablesen soll.",
+          "Plötzlich raschelt es zwischen den Zypressen. Eine Rolle blitzt im Gras auf – aber sie wird nur dem gehören, der die Tugenden der Römer kennt."],
+   outro:{ say:"„Die Tugenden der Alten – du kennst sie gut. Aber die Nacht ist noch nicht vorbei.“",
+     fact:{t:"Aus dem Leben des Livius III: Ein Förderer",
+       x:"Der spätere Kaiser Claudius wurde als junger Mann von Livius zum Geschichtsschreiben ermuntert, so berichtet Sueton. Livius war also auch ein Lehrer und Mutmacher für die nächste Generation."}}},
+ { id:"IV", lat:"PONS", de:"An der Brücke", scene:4,
+   intro:["Der Wind hat Rollen bis hinunter zum Fluss getragen. Du folgst ihnen und stehst auf einer hölzernen Brücke, die dich an eine berühmte Geschichte erinnert: Ein einzelner Römer hielt hier einst ein ganzes Heer auf.",
+          "Am anderen Ufer glimmen Feuer. Livius’ Stimme ist nur noch ein Echo im Kopf: <span class='quote'>„Mut, Treue, Zusammenhalt – das sind Roms Geschichten.“</span>"],
+   outro:{ say:"„Die Brücke hält. Noch vier Rollen – dann ist es vollbracht.“",
+     fact:{t:"Aus dem Leben des Livius IV: Ruhm",
+       x:"Plinius der Jüngere erzählt, ein Mann aus Gades (Spanien) sei nur gereist, um Livius zu sehen, und nach dem Anblick sofort wieder heimgekehrt. Livius war schon zu Lebzeiten berühmt. Der Redner Asinius Pollio kritisierte angeblich eine „Patavinitas“, also einen leicht provinziellen Ton."}}},
+ { id:"V", lat:"CVBICVLVM", de:"Die letzte Rolle", scene:5,
+   intro:["Die Nacht weicht. Mit den geretteten Rollen unter dem Arm eilst du zurück in die Schlafkammer. Die Lampe flackert, im Osten wird der Himmel hell.",
+          "Livius sieht dich an. <span class='quote'>„Vier Fragen noch, {name}. Dann weiß ich, dass mein Werk in guten Händen ist.“</span>"],
+   outro:{ say:"„Ab urbe condita – es ist geordnet.“", fact:null } }
+];
+
+const RANKS = [
+ {min:18, t:"Historicus", s:"Erbe des Livius", say:"„Du hast mein Werk verstanden – nicht nur die Daten, sondern auch den Sinn. Rom braucht Leute wie dich.“"},
+ {min:14, t:"Grammaticus", s:"Gelehrter von Patavium", say:"„Gut gemacht! Mit etwas Übung wirst du bald eigene Bücher schreiben.“"},
+ {min: 9, t:"Scriba", s:"Zuverlässiger Schreiber", say:"„Die Rollen liegen wieder im Regal. Lies noch einmal die Praefatio – dann sitzt es.“"},
+ {min: 0, t:"Discipulus", s:"Lehrling am Anfang", say:"„Jeder große Historiker hat einmal angefangen. Versuche es noch einmal!“"}
+];
+
+/* ===== SVG-Bausteine ===== */
+function lampIcon(lit){
+  return `<svg class="lamp ${lit?'lit':''}" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
+   <path d="M5 26 Q8 36 20 36 Q30 36 33 26 Z" fill="${lit?'#c9a227':'#4a3a22'}" stroke="#f3e3b0" stroke-width="1.5"/>
+   <path d="M33 26 Q38 22 36 18" fill="none" stroke="${lit?'#c9a227':'#4a3a22'}" stroke-width="3"/>
+   <rect x="3" y="24" width="32" height="4" rx="2" fill="${lit?'#e0b84e':'#5a4628'}"/>
+   ${lit?`<path class="flame" d="M7 24 C3 17 8 14 8 8 C13 12 14 19 7 24Z" fill="#ff9d2e"/><path class="flame" d="M7 23 C5 19 8 17 8 13 C10 16 10 20 7 23Z" fill="#ffe27a"/>`:''}
+  </svg>`;
+}
+function leafRing(cx,cy,R,n,col){
+  let s='';
+  for(let i=0;i<n;i++){
+    const a=i/n*Math.PI*2, x=cx+Math.cos(a)*R, y=cy+Math.sin(a)*R, rot=a*180/Math.PI+90;
+    s+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${R*.16}" ry="${R*.34}" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${col}" stroke="#2f3d12" stroke-width="1"/>`;
+  }
+  return s;
+}
+function wreath(size){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">${leafRing(60,60,44,22,'#55662a')}${leafRing(60,60,38,18,'#7d9340')}<circle cx="60" cy="102" r="6" fill="#8c2f1c"/><path d="M52 104 L44 116 M68 104 L76 116" stroke="#8c2f1c" stroke-width="4"/></svg>`;
+}
+function fig(x,y,s,o){
+  o=o||{};
+  const toga=o.toga||'#f6efdc', skin=o.skin||'#d9a679', hair=o.hair||'#3b2a1a', band=o.band||'#8c2f1c';
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+   <path d="M-17 0 L-13 -58 Q0 -70 13 -58 L17 0Z" fill="${toga}" stroke="#2a1d12" stroke-width="1.5"/>
+   <path d="M-12 -57 Q2 -40 15 -50 L17 0 L10 0 Q8 -28 -12 -57Z" fill="${band}" opacity=".85"/>
+   <path d="M-13 -56 Q-24 -34 -17 -14" fill="none" stroke="#2a1d12" stroke-width="1.5"/>
+   <circle cx="0" cy="-76" r="11" fill="${skin}" stroke="#2a1d12" stroke-width="1.5"/>
+   <path d="M-11 -78 Q-8 -90 2 -88 Q12 -88 11 -77 Q6 -84 -2 -82 Q-8 -80 -11 -78Z" fill="${hair}"/>
+   ${o.laurel?`<path d="M-11 -80 Q0 -92 11 -80" fill="none" stroke="#55662a" stroke-width="3"/>`:''}
+   ${o.extra||''}
+  </g>`;
+}
+function scrollSvg(x,y,r,cls,delay){
+  return `<g class="${cls||''}" style="animation-delay:${delay||0}s"><g transform="translate(${x} ${y}) rotate(${r})"><rect x="-20" y="-8" width="40" height="16" rx="2" fill="#efe0b4" stroke="#8c2f1c" stroke-width="1.5"/><rect x="-24" y="-11" width="6" height="22" rx="3" fill="#8c2f1c"/><rect x="18" y="-11" width="6" height="22" rx="3" fill="#8c2f1c"/><path d="M-12 -2H12M-12 3H8" stroke="#6b4a2a" stroke-width="1.5"/></g></g>`;
+}
+function flame(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s||1})"><path class="flame lit" d="M0 0 C-7 -10 -2 -14 -1 -24 C7 -17 8 -8 0 0Z" fill="#ff9d2e" style="animation:flick .5s infinite alternate;transform-box:fill-box;transform-origin:50% 100%"/><path d="M0 -1 C-3 -6 0 -9 0 -14 C3 -10 3 -5 0 -1Z" fill="#ffe27a"/></g>`;}
+function column(x,y,w,h,fill){
+  fill=fill||'url(#gMarble)';
+  let s=`<rect x="${x-w*.6}" y="${y}" width="${w*1.2}" height="8" fill="#cfc6b0" stroke="#2a1d12"/>`;
+  s+=`<rect x="${x-w/2}" y="${y+8}" width="${w}" height="${h-16}" fill="${fill}" stroke="#2a1d12" stroke-width="1.2"/>`;
+  for(let i=-1;i<=1;i++) s+=`<line x1="${x+i*w*.25}" y1="${y+10}" x2="${x+i*w*.25}" y2="${y+h-10}" stroke="#2a1d12" stroke-opacity=".25"/>`;
+  s+=`<rect x="${x-w*.6}" y="${y+h-8}" width="${w*1.2}" height="8" fill="#cfc6b0" stroke="#2a1d12"/>`;
+  return s;
+}
+
+/* ===== SZENEN (800 x 240) ===== */
+function sceneTitle(){
+  let s=`<rect width="800" height="260" fill="url(#gDawn)"/>`;
+  s+=`<circle cx="400" cy="170" r="70" fill="#ffe7a1" opacity=".55"/><circle cx="400" cy="170" r="42" fill="#fff3c4"/>`;
+  s+=`<path d="M0 200 L120 160 L240 195 L340 150 L460 190 L580 150 L700 190 L800 160 V260 H0Z" fill="#6b4a5a"/>`;
+  // Tempel
+  s+=`<polygon points="190,92 400,28 610,92" fill="#efe3c6" stroke="#2a1d12" stroke-width="3"/><polygon points="230,88 400,40 570,88" fill="#d9b48a" stroke="#2a1d12" stroke-width="1.5"/>`;
+  s+=`<circle cx="400" cy="68" r="12" fill="#8c2f1c" stroke="#c9a227" stroke-width="3"/>`;
+  s+=`<rect x="195" y="92" width="410" height="28" fill="#f8f4ea" stroke="#2a1d12" stroke-width="3"/>`;
+  s+=`<text x="400" y="113" text-anchor="middle" font-family="Georgia,serif" font-size="14" letter-spacing="3" fill="#8c2f1c" font-weight="700">TITVS LIVIVS · AB VRBE CONDITA</text>`;
+  for(let i=0;i<7;i++) s+=column(215+i*61,120,26,100);
+  s+=`<rect x="185" y="220" width="430" height="10" fill="#e5dcc3" stroke="#2a1d12" stroke-width="2"/><rect x="170" y="230" width="460" height="12" fill="#d5cbb0" stroke="#2a1d12" stroke-width="2"/><rect x="155" y="242" width="490" height="18" fill="#c4b99b" stroke="#2a1d12" stroke-width="2"/>`;
+  s+=`<g transform="translate(70 150)">${leafRing(0,0,1,0,'')}</g>`;
+  s+=`<g transform="translate(60 150) scale(.7)">${wreathInner()}</g><g transform="translate(740 150) scale(.7)">${wreathInner()}</g>`;
+  s+=scrollSvg(110,40,-12,'fly',0)+scrollSvg(690,52,14,'fly',1.2)+scrollSvg(60,95,8,'fly',.6)+scrollSvg(745,100,-8,'fly',1.8);
+  return s;
+}
+function wreathInner(){return `<g transform="translate(0 0)">${leafRing(0,0,44,22,'#55662a')}${leafRing(0,0,38,18,'#7d9340')}</g>`;}
+
+function scene1(){
+  let s=`<rect width="800" height="240" fill="#3b2216"/><rect width="800" height="26" fill="#1f1209"/><rect y="26" width="800" height="3" fill="#c9a227"/>`;
+  for(const bx of [24,596]){
+    s+=`<rect x="${bx}" y="46" width="180" height="144" fill="#5a3a22" stroke="#1f1209" stroke-width="3"/>`;
+    for(let row=0;row<3;row++)for(let c=0;c<4;c++){
+      const x=bx+8+c*43,y=52+row*45;
+      s+=`<rect x="${x}" y="${y}" width="38" height="39" fill="#2a180d"/>`;
+      if((row*3+c+(bx>300?1:0))%3!==0) s+=`<circle cx="${x+19}" cy="${y+19}" r="11" fill="#e9d6a4" stroke="#8c2f1c" stroke-width="2"/><circle cx="${x+19}" cy="${y+19}" r="4" fill="#8c2f1c"/>`;
+    }
+  }
+  s+=`<path d="M338 190 V92 a62 62 0 0 1 124 0 V190Z" fill="url(#gNight)" stroke="#c9a227" stroke-width="5"/>`;
+  s+=`<circle cx="420" cy="100" r="16" fill="#f6efd0"/><circle cx="427" cy="95" r="14" fill="#2c2a55"/>`;
+  [[360,70],[385,120],[440,60],[450,130],[370,150]].forEach((p,i)=>s+=`<circle class="twinkle" style="animation-delay:${i*.4}s" cx="${p[0]}" cy="${p[1]}" r="2" fill="#fff"/>`);
+  s+=`<polygon points="338,92 300,110 300,190 338,190" fill="#7a4a26" stroke="#1f1209" stroke-width="2"/><polygon points="462,92 500,112 500,190 462,190" fill="#7a4a26" stroke="#1f1209" stroke-width="2"/>`;
+  s+=`<path d="M230 80 q40 -20 70 10 M520 70 q40 -20 60 20" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="6 6"/>`;
+  s+=`<rect y="190" width="800" height="50" fill="#2a1a10"/><rect y="190" width="800" height="6" fill="url(#mosaic)"/>`;
+  s+=`<rect x="300" y="160" width="200" height="12" fill="#8a5a30" stroke="#1f1209" stroke-width="2"/><rect x="312" y="172" width="10" height="30" fill="#6b4222"/><rect x="478" y="172" width="10" height="30" fill="#6b4222"/>`;
+  s+=`<path d="M345 160 q-4 -14 14 -14 h18 q16 0 14 14Z" fill="#c9a227" stroke="#1f1209"/>`+flame(372,146,.9);
+  s+=`<circle cx="372" cy="148" r="50" fill="#ffb347" opacity=".13"/>`;
+  s+=scrollSvg(440,154,-4,'',0);
+  s+=scrollSvg(250,86,-20,'fly',0)+scrollSvg(555,70,18,'fly',1)+scrollSvg(300,130,10,'fly',.5)+scrollSvg(505,125,-14,'fly',1.6)+scrollSvg(410,30,6,'fly',2);
+  s+=fig(250,228,.95,{toga:'#e9dcc0',band:'#6b4222',skin:'#d9a679'});
+  return s;
+}
+function scene2(){
+  let s=`<rect width="800" height="240" fill="#6e2216"/><rect y="150" width="800" height="12" fill="#1f1209"/><rect y="162" width="800" height="78" fill="url(#checker)"/>`;
+  s+=`<rect y="0" width="800" height="14" fill="#1f1209"/><rect y="14" width="800" height="3" fill="#c9a227"/>`;
+  // Oculus
+  s+=`<ellipse cx="400" cy="38" rx="70" ry="18" fill="url(#gDawn)" stroke="#c9a227" stroke-width="4"/>`;
+  // Imagines
+  for(let i=0;i<6;i++){
+    const x=60+i*118, hair=['#d8d0c0','#8d8d8d','#3b2a1a','#e8e0d0','#5a4a3a','#c9c0b0'][i];
+    s+=`<polygon points="${x-4},58 ${x+34},40 ${x+72},58" fill="#5a3a22" stroke="#1f1209" stroke-width="2"/><rect x="${x}" y="58" width="68" height="84" fill="#5a3a22" stroke="#1f1209" stroke-width="2"/><rect x="${x+7}" y="64" width="54" height="72" fill="#2a180d"/>`;
+    s+=`<ellipse cx="${x+34}" cy="100" rx="17" ry="24" fill="#e0cba3" stroke="#6b4a2a" stroke-width="1.5"/><path d="M${x+17} 94 Q${x+34} 70 ${x+51} 94 Q${x+34} 82 ${x+17} 94Z" fill="${hair}"/>`;
+    s+=`<circle cx="${x+27}" cy="98" r="2" fill="#2a1d12"/><circle cx="${x+41}" cy="98" r="2" fill="#2a1d12"/><path d="M${x+34} 100 v10 M${x+28} 118 q6 ${i%2?4:-3} 12 0" stroke="#2a1d12" fill="none" stroke-width="1.5"/>`;
+    s+=`<rect x="${x+8}" y="125" width="52" height="8" fill="#c9a227"/>`;
+  }
+  s+=column(20,16,30,134)+column(780,16,30,134);
+  // Impluvium
+  s+=`<polygon points="300,210 500,210 520,235 280,235" fill="#e8dfc6" stroke="#2a1d12" stroke-width="2"/><polygon points="312,213 488,213 502,230 298,230" fill="url(#gWater)"/>`;
+  s+=`<path class="wave" d="M300 220 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#bfe0f0" stroke-opacity=".6" stroke-width="2" clip-path="inset(0)"/>`;
+  s+=fig(160,232,1.0,{toga:'#e9dcc0',band:'#6b4222'});
+  s+=`<g transform="translate(184 188)"><path d="M0 0 q-4 -14 12 -14 h14 q14 0 12 14Z" fill="#c9a227" stroke="#1f1209"/></g>`+flame(209,174,.8);
+  s+=fig(660,232,1.0,{toga:'#f8f4ea',band:'#6a2b6a',laurel:true,hair:'#d8d8d8'});
+  return s;
+}
+function scene3(){
+  let s=`<rect width="800" height="240" fill="url(#gDusk)"/><circle cx="130" cy="50" r="22" fill="#f6efd0"/><circle cx="138" cy="45" r="20" fill="#3a2f58" opacity=".0"/>`;
+  [[300,30],[480,45],[600,25],[700,60],[250,70]].forEach((p,i)=>s+=`<circle class="twinkle" style="animation-delay:${i*.5}s" cx="${p[0]}" cy="${p[1]}" r="1.8" fill="#fff"/>`);
+  // Arkade hinten
+  s+=`<rect y="70" width="800" height="14" fill="#cfc6b0" stroke="#2a1d12" stroke-width="2"/><rect y="84" width="800" height="80" fill="#4a2a3a"/>`;
+  for(let i=0;i<11;i++){const x=40+i*72;s+=column(x,84,16,80);s+=`<path d="M${x+8} 100 a28 28 0 0 1 ${56} 0" fill="none" stroke="#cfc6b0" stroke-width="4" transform="translate(0 -10)"/>`;}
+  // Zypressen
+  [[90,80],[710,80],[250,90],[560,90]].forEach(p=>s+=`<ellipse cx="${p[0]}" cy="${p[1]+50}" rx="16" ry="62" fill="#1f3a22" stroke="#12240f" stroke-width="2"/><rect x="${p[0]-3}" y="${p[1]+105}" width="6" height="20" fill="#3b2216"/>`);
+  s+=`<rect y="165" width="800" height="75" fill="#2d4a2a"/><rect y="165" width="800" height="5" fill="#1f3a22"/><rect x="0" y="195" width="800" height="45" fill="#d5c39a" opacity=".25"/>`;
+  s+=`<path d="M0 230 Q400 190 800 230V240H0Z" fill="#c8b58a" opacity=".5"/>`;
+  // Sockel+Statuen
+  const st=[{x:170,e:`<line x1="14" y1="-20" x2="40" y2="-2" stroke="#6b4222" stroke-width="4"/><path d="M36 -4 l12 6 l-10 4z" fill="#8a8a8a"/>`},{x:400,e:`<circle cx="22" cy="-30" r="14" fill="#c9a227" stroke="#2a1d12" stroke-width="2"/><circle cx="22" cy="-30" r="4" fill="#8c2f1c"/>`},{x:630,e:`<path d="M16 -48 q10 -22 6 -34 q18 14 8 34z" fill="#ff9d2e" class="flame" style="animation:flick .5s infinite alternate;transform-box:fill-box;transform-origin:50% 100%"/>`}];
+  st.forEach(o=>{
+    s+=`<rect x="${o.x-34}" y="188" width="68" height="40" fill="url(#gMarble)" stroke="#2a1d12" stroke-width="2"/><rect x="${o.x-42}" y="226" width="84" height="10" fill="#cfc6b0" stroke="#2a1d12" stroke-width="2"/><rect x="${o.x-40}" y="180" width="80" height="9" fill="#e5dcc3" stroke="#2a1d12" stroke-width="2"/>`;
+    s+=fig(o.x,182,1.05,{toga:'#ece6d6',skin:'#e6e0d0',hair:'#cfc8b8',band:'#cfc8b8',extra:`<g transform="translate(0 -4)">${o.e}</g>`});
+  });
+  for(let i=0;i<9;i++) s+=`<circle class="fl" style="animation-delay:${i*.35}s;animation-duration:${2.5+i%3}s" cx="${60+i*85}" cy="${150+(i*37)%70}" r="2.4" fill="#ffe27a"/>`;
+  s+=scrollSvg(280,205,12,'',0);
+  return s;
+}
+function scene4(){
+  let s=`<rect width="800" height="240" fill="url(#gDawn)"/><circle cx="400" cy="148" r="56" fill="#ffe7a1" opacity=".5"/><circle cx="400" cy="148" r="30" fill="#fff0b8"/>`;
+  s+=`<path d="M0 150 L90 100 L190 140 L290 92 L390 142 L500 105 L610 145 L710 98 L800 140 V160 H0Z" fill="#4a3a5c"/><path d="M0 160 L120 128 L260 156 L420 126 L580 158 L720 130 L800 150 V170 H0Z" fill="#2f2b45"/>`;
+  s+=`<rect y="160" width="800" height="80" fill="url(#gWater)"/>`;
+  for(let k=0;k<4;k++) s+=`<g class="wave" style="animation-duration:${4+k}s"><path d="M0 ${178+k*16} q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#bfe0f0" stroke-opacity=".35" stroke-width="2"/></g>`;
+  // Uferseiten
+  s+=`<path d="M0 158 H150 V240 H0Z" fill="#3a2b1c"/><path d="M650 158 H800 V240 H650Z" fill="#3a2b1c"/>`;
+  // Etruskerlager
+  [[690,150,1],[745,146,.9],[715,132,.8]].forEach((t,i)=>s+=`<polygon points="${t[0]-26*t[2]},158 ${t[0]},${t[1]-34*t[2]} ${t[0]+26*t[2]},158" fill="${i%2?'#e9dcc0':'#8c2f1c'}" stroke="#1f1209" stroke-width="2"/><line x1="${t[0]}" y1="${t[1]-34*t[2]}" x2="${t[0]}" y2="${t[1]-52*t[2]}" stroke="#1f1209" stroke-width="2"/><polygon points="${t[0]},${t[1]-52*t[2]} ${t[0]+14},${t[1]-47*t[2]} ${t[0]},${t[1]-42*t[2]}" fill="#c9a227"/>`);
+  // Brücke
+  for(let i=0;i<7;i++){const x=170+i*72;s+=`<rect x="${x}" y="150" width="10" height="70" fill="#5a3a22" stroke="#1f1209" stroke-width="2"/>`;}
+  s+=`<rect x="150" y="140" width="500" height="14" fill="#8a5a30" stroke="#1f1209" stroke-width="3"/>`;
+  for(let i=0;i<24;i++) s+=`<line x1="${158+i*20}" y1="141" x2="${158+i*20}" y2="153" stroke="#1f1209" stroke-opacity=".5"/>`;
+  s+=`<rect x="150" y="108" width="500" height="6" fill="#6b4222" stroke="#1f1209" stroke-width="2"/>`;
+  for(let i=0;i<=8;i++) s+=`<rect x="${152+i*62}" y="108" width="6" height="34" fill="#6b4222" stroke="#1f1209" stroke-width="1.5"/>`;
+  // Fackeln
+  [[165,108],[635,108]].forEach(p=>{s+=`<rect x="${p[0]-3}" y="${p[1]-26}" width="6" height="26" fill="#3b2216"/>`+flame(p[0],p[1]-26,.9)+`<circle cx="${p[0]}" cy="${p[1]-34}" r="34" fill="#ffb347" opacity=".12"/>`;});
+  s+=fig(390,140,.95,{toga:'#b4532a',band:'#c9a227',skin:'#d9a679',hair:'#3b2a1a',extra:`<circle cx="-22" cy="-34" r="17" fill="#c9a227" stroke="#2a1d12" stroke-width="2"/><circle cx="-22" cy="-34" r="5" fill="#8c2f1c"/><path d="M12 -50 L26 -84" stroke="#8a8a8a" stroke-width="3"/>`});
+  s+=scrollSvg(250,70,-10,'fly',0)+scrollSvg(560,60,12,'fly',1)+scrollSvg(480,96,0,'fly',.7);
+  return s;
+}
+function scene5(){
+  let s=`<rect width="800" height="240" fill="#6e3a22"/><rect width="800" height="16" fill="#1f1209"/><rect y="16" width="800" height="3" fill="#c9a227"/>`;
+  // Fenster mit Sonne
+  s+=`<path d="M470 190 V80 a100 100 0 0 1 200 0 V190Z" fill="url(#gMorn)" stroke="#c9a227" stroke-width="6"/>`;
+  s+=`<circle cx="570" cy="150" r="46" fill="#fff2b8"/><circle cx="570" cy="150" r="64" fill="#ffd86b" opacity=".35"/>`;
+  s+=`<path d="M470 170 Q520 150 570 165 T670 160 V190 H470Z" fill="#7f5a50" opacity=".8"/>`;
+  s+=`<polygon points="570,150 380,240 460,240" fill="#fff2b8" opacity=".22"/><polygon points="570,150 520,240 620,240" fill="#fff2b8" opacity=".18"/><polygon points="570,150 700,240 780,240" fill="#fff2b8" opacity=".2"/>`;
+  s+=column(440,26,22,164,'#cdbfa0')+column(700,26,22,164,'#cdbfa0');
+  s+=`<rect y="190" width="800" height="50" fill="#2a1a10"/><rect y="190" width="800" height="6" fill="url(#mosaic)"/>`;
+  // Regal links mit geordneten Rollen
+  s+=`<rect x="24" y="46" width="150" height="144" fill="#5a3a22" stroke="#1f1209" stroke-width="3"/>`;
+  for(let row=0;row<3;row++)for(let c=0;c<3;c++){const x=32+c*46,y=52+row*45;s+=`<rect x="${x}" y="${y}" width="40" height="39" fill="#2a180d"/><circle cx="${x+20}" cy="${y+19}" r="11" fill="#e9d6a4" stroke="#8c2f1c" stroke-width="2"/><circle cx="${x+20}" cy="${y+19}" r="4" fill="#8c2f1c"/>`;}
+  // Bett
+  s+=`<rect x="200" y="150" width="230" height="22" fill="#8c2f1c" stroke="#1f1209" stroke-width="3"/><rect x="190" y="136" width="30" height="46" fill="#5a3a22" stroke="#1f1209" stroke-width="3"/><rect x="214" y="130" width="76" height="22" rx="10" fill="#f6efdc" stroke="#1f1209" stroke-width="2"/>`;
+  s+=`<rect x="206" y="172" width="10" height="26" fill="#5a3a22"/><rect x="414" y="172" width="10" height="26" fill="#5a3a22"/>`;
+  s+=`<path d="M290 150 q20 -20 60 -4 l70 6 v8 h-130z" fill="#c9a227" stroke="#1f1209" stroke-width="2"/>`;
+  // Livius sitzend
+  s+=`<g transform="translate(278 150)"><path d="M-22 0 L-16 -44 Q0 -58 16 -44 L22 0Z" fill="#efe3c6" stroke="#1f1209" stroke-width="2"/><path d="M-12 -44 L2 -10" stroke="#6a2b6a" stroke-width="5" opacity=".7"/><circle cx="0" cy="-62" r="13" fill="#d9b48f" stroke="#1f1209" stroke-width="2"/><path d="M-13 -64 Q-12 -80 2 -78 Q14 -78 13 -64 Q8 -72 -2 -70 Q-9 -68 -13 -64Z" fill="#f2f2f2" stroke="#999" stroke-width="1"/><path d="M-5 -62 h3 M4 -62 h3 M-3 -54 q4 3 8 0" stroke="#2a1d12" stroke-width="1.5" fill="none"/></g>`;
+  s+=`<path d="M300 118 l40 -24" stroke="#d9b48f" stroke-width="7" stroke-linecap="round"/>`+scrollSvg(350,96,-12,'',0);
+  // Lampe auf Tisch
+  s+=`<rect x="360" y="156" width="40" height="8" fill="#7a4a26" stroke="#1f1209" stroke-width="2"/><rect x="376" y="164" width="8" height="26" fill="#7a4a26"/>`;
+  s+=`<path d="M368 156 q-3 -10 10 -10 h8 q10 0 8 10Z" fill="#c9a227" stroke="#1f1209"/>`+flame(382,146,.5);
+  // Schreiber kniend
+  s+=fig(150,230,.95,{toga:'#e9dcc0',band:'#6b4222'});
+  s+=scrollSvg(130,178,-8,'',0);
+  return s;
+}
+function sceneSvg(n,small){
+  const body=[null,scene1,scene2,scene3,scene4,scene5][n]();
+  return `<svg class="scene ${small?'small':''}" viewBox="0 0 800 240" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Szene">${body}</svg>`;
+}
+
+/* ===== SPIELZUSTAND ===== */
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+let S=null, timerId=null;
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
+function newGame(name,timed){
+  S={name:name||'Lucius',timed,act:0,qi:0,oil:5,score:0,streak:0,res:Array(Q.length).fill(null),snap:null,cur:null,correct:0};
+}
+function nm(t){return t.replace(/\{name\}/g,esc(S.name))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function clearTimer(){if(timerId){clearInterval(timerId);timerId=null}}
+
+function renderHud(){
+  $('hud').classList.remove('hidden');
+  $('lamps').innerHTML=[0,1,2,3,4].map(i=>lampIcon(i<S.oil)).join('');
+  $('pips').innerHTML=S.res.map((r,i)=>`<span class="pip ${r===true?'ok':r===false?'bad':''} ${i===S.qi&&S.cur&&!S.cur.done?'cur':''}"></span>`).join('');
+  $('score').textContent='HS '+S.score;
+}
+
+/* ===== Bildschirme ===== */
+function showTitle(){
+  clearTimer(); $('hud').classList.add('hidden');
+  stage.innerHTML=`<div class="title">
+   <svg class="scene" viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tempel im Morgenlicht">${sceneTitle()}</svg>
+   <div style="height:14px"></div>
+   <div class="cap" style="text-align:center">Ein Rätselabenteuer in Patavium</div>
+   <h1>Rollen im Sturm</h1>
+   <div class="tag">Rette das Lebenswerk des Titus Livius, bevor die Lampe erlischt.</div>
+   <div class="opts">
+     <label>Dein Name: <input type="text" id="inName" maxlength="18" placeholder="Lucius" autocomplete="off"></label>
+     <label><input type="checkbox" id="inTimed" checked> Mit Zeitlimit</label>
+   </div>
+   <div class="actions" style="justify-content:center"><button class="btn" id="go">Das Abenteuer beginnt</button></div>
+   <p class="note">20 Rätsel · 5 Schauplätze · Alle Fragen und Antworten stammen aus dem Kahoot-Set. Die Rahmenhandlung ist erfunden, die Lerninhalte sind es nicht.</p>
+  </div>`;
+  $('go').onclick=()=>{newGame($('inName').value.trim(),$('inTimed').checked);showStory(0)};
+}
+
+function showStory(a){
+  clearTimer(); S.act=a; S.qi=a*4; S.cur=null;
+  S.snap={score:S.score,streak:S.streak,res:S.res.slice(),correct:S.correct};
+  const A=ACTS[a]; renderHud();
+  stage.innerHTML=`<div class="story">${sceneSvg(A.scene)}
+   <div style="height:12px"></div>
+   <div class="cap">Actvs ${A.id} · ${A.lat}</div>
+   <h2>${A.de}</h2>
+   <div class="sub">Frage ${ROM[a*4]}–${ROM[a*4+3]} von XX</div>
+   ${A.intro.map(p=>`<p>${nm(p)}</p>`).join('')}
+   <div class="actions"><button class="btn" id="nx">${a===0?'Der Sturm bricht los':'Weiter'}</button></div>
+  </div>`;
+  $('nx').onclick=()=>showQuestion();
+}
+
+function showQuestion(){
+  const q=Q[S.qi], A=ACTS[S.act];
+  const order=shuffle([0,1,2,3]);
+  S.cur={order,limit:q.t,t0:performance.now(),done:false};
+  renderHud();
+  stage.innerHTML=`${sceneSvg(A.scene,true)}
+   <div class="qhead"><span class="qnum">Rolle ${ROM[S.qi]} von XX</span><span class="cap">${A.lat}</span></div>
+   ${S.timed?`<div class="timer" id="tbar"><i id="tfill"></i></div><div class="tleft" id="tleft">${q.t} s</div>`:''}
+   <div class="tablet"><h3>${esc(q.q)}</h3></div>
+   <div class="answers" role="group" aria-label="Antworten">
+     ${order.map((oi,k)=>`<button class="ans" data-k="${k}"><span class="l">${'ABCD'[k]}</span><span>${esc(q.a[oi])}</span></button>`).join('')}
+   </div>
+   <div id="fb" aria-live="polite"></div>`;
+  stage.querySelectorAll('.ans').forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+  if(S.timed){
+    timerId=setInterval(()=>{
+      const el=(performance.now()-S.cur.t0)/1000, left=Math.max(0,q.t-el);
+      $('tfill').style.width=(left/q.t*100)+'%';
+      $('tleft').textContent=Math.ceil(left)+' s';
+      $('tbar').classList.toggle('low',left/q.t<.3);
+      if(left<=0) answer(-1);
+    },100);
+  }
+}
+
+function answer(k){
+  if(!S.cur||S.cur.done) return;
+  S.cur.done=true; clearTimer();
+  const q=Q[S.qi], order=S.cur.order;
+  const chosenOrig = k>=0?order[k]:-1;
+  const ok = chosenOrig===q.c;
+  const left = S.timed? Math.max(0,q.t-(performance.now()-S.cur.t0)/1000):0;
+  let pts=0;
+  if(ok){ S.streak++; pts=100+(S.timed?Math.round(100*left/q.t):50)+Math.min(S.streak-1,5)*10; S.score+=pts; S.correct++; }
+  else { S.streak=0; S.oil=Math.max(0,S.oil-1); }
+  S.res[S.qi]=ok;
+  stage.querySelectorAll('.ans').forEach((b,i)=>{
+    b.disabled=true;
+    if(order[i]===q.c) b.classList.add('ok');
+    else if(i===k) b.classList.add('bad');
+    else b.classList.add('dim');
+  });
+  const timeout = k<0;
+  const head = ok ? `Recte! Die Rolle kehrt zurück.<span class="pts">+${pts} HS</span>`
+    : (timeout?'Tempus fugit – die Zeit ist abgelaufen.':'Non recte!')+' Eine Flamme erlischt.';
+  const last = S.oil===0 && !ok;
+  $('fb').innerHTML=`<div class="fb ${ok?'good':'wrong'}"><div class="h">${head}</div>
+    <div class="lore">${scrollMini()}<div><b>Livius erklärt:</b> ${esc(WISSEN[S.qi])}</div></div>
+    <div class="actions"><button class="btn" id="nx">${last?'Weiter':(S.qi%4===3?'Rolle sichern':'Nächste Frage')}</button></div></div>`;
+  $('nx').onclick=nextStep; $('nx').focus();
+  renderHud();
+  if(!ok) $('lamps').classList.add('shake'), setTimeout(()=>$('lamps').classList.remove('shake'),500);
+}
+function scrollMini(){return `<svg width="34" height="34" viewBox="0 0 40 40"><rect x="8" y="12" width="26" height="16" fill="#efe0b4" stroke="#8c2f1c" stroke-width="1.5"/><rect x="4" y="9" width="6" height="22" rx="3" fill="#8c2f1c"/><rect x="31" y="9" width="6" height="22" rx="3" fill="#8c2f1c"/><path d="M13 18h14M13 23h10" stroke="#6b4a2a" stroke-width="1.5"/></svg>`}
+
+function nextStep(){
+  if(S.oil===0 && S.res[S.qi]===false){ return gameOver(); }
+  if(S.qi%4===3) return actEnd();
+  S.qi++; showQuestion();
+}
+
+function gameOver(){
+  clearTimer();
+  const A=ACTS[S.act];
+  stage.innerHTML=`<div class="story">
+   <svg class="scene" viewBox="0 0 800 240" preserveAspectRatio="xMidYMid slice"><rect width="800" height="240" fill="#0d0a10"/>${[...Array(30)].map((_,i)=>`<circle cx="${(i*97)%800}" cy="${(i*53)%200}" r="1.4" fill="#fff" opacity=".5"/>`).join('')}
+   <g transform="translate(400 190)"><path d="M-60 -10 Q-50 20 0 20 Q50 20 60 -10Z" fill="#6b5420" stroke="#c9a227" stroke-width="3"/><rect x="-66" y="-14" width="132" height="10" rx="5" fill="#8a6a2a"/><path d="M60 -10 Q92 -22 82 -52" fill="none" stroke="#8a6a2a" stroke-width="8"/>
+   <path d="M-52 -14 q-6 -24 6 -40" stroke="#777" stroke-width="3" fill="none" opacity=".6"><animate attributeName="opacity" values=".7;0;.7" dur="3s" repeatCount="indefinite"/></path></g></svg>
+   <div style="height:12px"></div>
+   <div class="cap">Lucerna extincta</div><h2>Die Lampe ist erloschen</h2>
+   <p>Im Dunkeln findest du die Rollen nicht mehr. Livius lächelt müde: <span class="quote">„Nicht verzagen, ${esc(S.name)}. Auch ich habe oft neu angefangen. Zünde die Lampe an und versuche den Abschnitt noch einmal.“</span></p>
+   <div class="actions"><button class="btn" id="again">Lampe neu entzünden · Akt ${A.id} wiederholen</button><button class="btn ghost" id="home">Zum Anfang</button></div>
+  </div>`;
+  $('again').onclick=()=>{
+    const sn=S.snap; S.score=Math.max(0,sn.score-50); S.streak=0; S.res=sn.res.slice(); S.correct=sn.correct; S.oil=3; S.qi=S.act*4;
+    showQuestion();
+  };
+  $('home').onclick=showTitle;
+}
+
+function actEnd(){
+  clearTimer();
+  const A=ACTS[S.act], base=S.act*4;
+  const got=S.res.slice(base,base+4).filter(Boolean).length;
+  const last=S.act===ACTS.length-1;
+  if(last) return finale();
+  S.oil=Math.min(5,S.oil+1); renderHud();
+  stage.innerHTML=`<div class="story">${sceneSvg(A.scene,true)}
+   <div style="height:10px"></div>
+   <div class="cap">Actvs ${A.id} abgeschlossen</div>
+   <h2>${got} von 4 Rollen gerettet</h2>
+   <p class="quote">${A.outro.say}</p>
+   ${A.outro.fact?`<div class="scrollcard"><h3>${A.outro.fact.t}</h3><p style="margin:.3em 0 0">${A.outro.fact.x}</p></div>`:''}
+   <p style="font-size:.95rem">Livius gießt Öl nach: <b>+1 Flamme</b> (höchstens fünf).</p>
+   <div class="actions"><button class="btn" id="nx">Weiter zu Akt ${ACTS[S.act+1].id}</button></div>
+  </div>`;
+  $('nx').onclick=()=>showStory(S.act+1);
+}
+
+function finale(){
+  clearTimer(); renderHud();
+  const n=S.res.filter(Boolean).length;
+  const rk=RANKS.find(r=>n>=r.min);
+  const bonus=S.oil*50; S.score+=bonus; renderHud();
+  stage.innerHTML=`<div class="rank">${sceneSvg(5)}
+   <div style="height:10px"></div>
+   <div class="cap">Ab urbe condita · geordnet</div>
+   <div style="display:flex;justify-content:center;margin-top:6px">${wreath(110)}</div>
+   <h2>${rk.t}</h2><div style="font-style:italic">${rk.s}</div>
+   <p class="quote" style="text-align:left;border-left:4px solid var(--gold);padding:6px 14px;background:rgba(184,137,43,.12)">${rk.say}<br><br>Es ist Morgen in Patavium. Livius schließt die Augen. Er stirbt im Jahr 17 n. Chr. in seiner Heimatstadt. Sein Werk aber lebt weiter, bis heute.</p>
+   <div class="stats">
+     <div class="stat"><b>${n} / ${Q.length}</b>Rollen gerettet</div>
+     <div class="stat"><b>HS ${S.score}</b>Sesterze (inkl. ${bonus} für ${S.oil} Flammen)</div>
+   </div>
+   <div class="actions" style="justify-content:center"><button class="btn" id="again">Noch einmal spielen</button><button class="btn ghost" id="review">Alle Rollen ansehen</button></div>
+   <div id="rev"></div>
+   <div class="scrollcard" style="text-align:left"><h3>Livius auf einen Blick</h3>
+   <ul class="timeline">
+     <li><b>59 v. Chr.</b> – geboren in Patavium (nach traditioneller Datierung)</li>
+     <li><b>Jugend</b> – Bürgerkriege nach Caesars Tod, 31 v. Chr. Sieg des Octavian bei Actium</li>
+     <li><b>ab etwa 27 v. Chr.</b> – Arbeit an <i>Ab urbe condita libri</i>, 142 Bücher, annalistisch</li>
+     <li><b>9 v. Chr.</b> – Tod des Drusus: das Ende der Darstellung</li>
+     <li><b>17 n. Chr.</b> – Tod in Patavium; erhalten sind 35 Bücher</li>
+   </ul></div></div>`;
+  $('again').onclick=showTitle;
+  $('review').onclick=()=>{ $('rev').innerHTML=reviewHtml(true); $('review').remove(); };
+  confetti();
+}
+function reviewHtml(all){
+  return `<div style="text-align:left;margin-top:14px">`+Q.map((q,i)=>{
+    if(!all && S.res[i]===null) return '';
+    return `<details class="${S.res[i]?'r-ok':'r-bad'}"><summary>${ROM[i]}. ${esc(q.q)}</summary><p><b>Richtig:</b> ${esc(q.a[q.c])}</p><p>${esc(WISSEN[i])}</p></details>`;
+  }).join('')+`</div>`;
+}
+function confetti(){
+  for(let i=0;i<22;i++){const l=document.createElement('div');l.className='leaf';l.style.left=Math.random()*100+'vw';l.style.animationDuration=(4+Math.random()*4)+'s';l.style.animationDelay=(Math.random()*3)+'s';l.style.transform='rotate('+Math.random()*360+'deg)';document.body.appendChild(l);setTimeout(()=>l.remove(),11000)}
+}
+
+/* Archiv */
+$('btnArch').onclick=()=>{
+  const h=S?reviewHtml(false):'';
+  $('archBody').innerHTML=h||'<p>Noch keine Rolle gesammelt.</p>';
+  $('arch').showModal();
+};
+$('archClose').onclick=()=>$('arch').close();
+
+/* Tastatur */
+document.addEventListener('keydown',e=>{
+  if(!S||!S.cur) return;
+  if(!S.cur.done && /^[1-4]$/.test(e.key)) answer(+e.key-1);
+  else if(!S.cur.done && /^[a-dA-D]$/.test(e.key)) answer('abcd'.indexOf(e.key.toLowerCase()));
+  else if(S.cur.done && (e.key==='Enter'||e.key===' ')){const b=$('nx'); if(b && document.activeElement!==b){e.preventDefault();b.click();}}
+});
+
+showTitle();
+</script>
+</body>
+</html>
